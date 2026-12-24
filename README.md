@@ -24,6 +24,8 @@ All versions (Web, Python, C++) now use the same rules and logic:
 - The game starts with tigers at the four corners. Goats are placed one by one on empty intersections.
 - After all 20 goats are placed, both tigers and goats can move.
 - Tigers can jump over adjacent goats to capture them.
+- Pieces move along the lines: up, down, left and right from every point, and diagonally only from points that have diagonal lines (where row + column is even).
+- A capture is a straight jump along a line over one adjacent goat to the empty point right behind it.
 
 ## How to Play (Quick)
 - Goats place pieces until all 20 are on the board
@@ -52,6 +54,12 @@ Requires a C++ compiler (e.g., g++):
 g++ baghchal.cpp -o baghchal
 ./baghchal
 ```
+
+## Checking the rules
+```sh
+python3 tests/check_rules.py
+```
+Runs the same rule cases against the web and Python versions and plays scripted games in the C++ version (needs node and g++).
 
 ## File Overview
 - `index.html` — Web version (JS/HTML/CSS)

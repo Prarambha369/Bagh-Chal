@@ -88,8 +88,11 @@ class BaghChalTkinter:
             for j in range(self.BOARD_SIZE):
                 neighbors = []
 
-                # All 8 directions (horizontal, vertical, diagonal)
-                directions = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+                # Lines go up, down, left and right from every point; diagonal
+                # lines only from points where row + col is even.
+                directions = [(-1, 0), (0, -1), (0, 1), (1, 0)]
+                if (i + j) % 2 == 0:
+                    directions += [(-1, -1), (-1, 1), (1, -1), (1, 1)]
                 for di, dj in directions:
                     ni, nj = i + di, j + dj
                     if 0 <= ni < self.BOARD_SIZE and 0 <= nj < self.BOARD_SIZE:
@@ -163,16 +166,13 @@ class BaghChalTkinter:
             return True
 
         if self.board[from_row][from_col] == self.TIGER:
-            # Calculate middle position for jump
-            if abs(to_row - from_row) == 2 and abs(to_col - from_col) <= 2:
-                mid_row = (from_row + to_row) // 2
-                mid_col = (from_col + to_col) // 2
-                if self.board[mid_row][mid_col] == self.GOAT:
-                    return True
-            elif abs(to_col - from_col) == 2 and abs(to_row - from_row) <= 2:
-                mid_row = (from_row + to_row) // 2
-                mid_col = (from_col + to_col) // 2
-                if self.board[mid_row][mid_col] == self.GOAT:
+            # A capture is a straight jump along a line over an adjacent goat.
+            dr, dc = to_row - from_row, to_col - from_col
+            if abs(dr) in (0, 2) and abs(dc) in (0, 2) and (dr or dc):
+                mid_row, mid_col = from_row + dr // 2, from_col + dc // 2
+                if ((mid_row, mid_col) in self.connections[(from_row, from_col)]
+                        and (to_row, to_col) in self.connections[(mid_row, mid_col)]
+                        and self.board[mid_row][mid_col] == self.GOAT):
                     return True
 
         return False
