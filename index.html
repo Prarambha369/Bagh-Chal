@@ -230,7 +230,10 @@
         for (let i = 0; i < BOARD_SIZE; i++) {
             for (let j = 0; j < BOARD_SIZE; j++) {
                 const neighbors = [];
-                const directions = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+                // Lines go up, down, left and right from every point; diagonal
+                // lines only from points where row + col is even.
+                const directions = [[-1, 0], [0, -1], [0, 1], [1, 0]];
+                if ((i + j) % 2 === 0) directions.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
 
                 for (const [di, dj] of directions) {
                     const ni = i + di;
@@ -373,16 +376,13 @@
             }
         }
         if (board[fromRow][fromCol] === TIGER) {
-            if (Math.abs(toRow - fromRow) === 2 && Math.abs(toCol - fromCol) <= 2) {
-                const midRow = Math.floor((fromRow + toRow) / 2);
-                const midCol = Math.floor((fromCol + toCol) / 2);
-                if (board[midRow][midCol] === GOAT) {
-                    return true;
-                }
-            } else if (Math.abs(toCol - fromCol) === 2 && Math.abs(toRow - fromRow) <= 2) {
-                const midRow = Math.floor((fromRow + toRow) / 2);
-                const midCol = Math.floor((fromCol + toCol) / 2);
-                if (board[midRow][midCol] === GOAT) {
+            // A capture is a straight jump along a line over an adjacent goat.
+            const dr = toRow - fromRow, dc = toCol - fromCol;
+            if ([0, 2].includes(Math.abs(dr)) && [0, 2].includes(Math.abs(dc)) && (dr || dc)) {
+                const midRow = fromRow + dr / 2, midCol = fromCol + dc / 2;
+                const linked = (r, c, tr, tc) => connections[`${r},${c}`].some(([nr, nc]) => nr === tr && nc === tc);
+                if (linked(fromRow, fromCol, midRow, midCol) && linked(midRow, midCol, toRow, toCol)
+                        && board[midRow][midCol] === GOAT) {
                     return true;
                 }
             }

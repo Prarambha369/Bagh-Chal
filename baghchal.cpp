@@ -1,5 +1,7 @@
 #include <iostream>
 #include <vector>
+#include <limits>
+#include <cstdlib>
 using namespace std;
 
 const int BOARD_SIZE = 5;
@@ -40,18 +42,29 @@ public:
         cout << "Goats placed: " << goatsPlaced << "/20, Goats captured: " << goatsCaptured << "/5\n";
     }
 
+    static bool onBoard(int r, int c) {
+        return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
+    }
+
+    // Lines go up, down, left and right from every point; diagonal lines only
+    // from points where row + col is even.
+    static bool linked(int r, int c, int tr, int tc) {
+        if (!onBoard(r, c) || !onBoard(tr, tc)) return false;
+        int dr = abs(tr - r), dc = abs(tc - c);
+        if (dr + dc == 1) return true;
+        return dr == 1 && dc == 1 && (r + c) % 2 == 0;
+    }
+
     bool isValidMove(int fromRow, int fromCol, int toRow, int toCol) {
-        if (toRow < 0 || toRow >= BOARD_SIZE || toCol < 0 || toCol >= BOARD_SIZE)
-            return false;
-        if (board[toRow][toCol] != EMPTY) return false;
-        int dr = abs(toRow - fromRow), dc = abs(toCol - fromCol);
-        // Only adjacent or jump
-        if ((dr == 1 && dc == 0) || (dr == 0 && dc == 1) || (dr == 1 && dc == 1))
-            return true;
-        if (board[fromRow][fromCol] == TIGER && ((dr == 2 && dc <= 2) || (dc == 2 && dr <= 2))) {
-            int midRow = (fromRow + toRow) / 2, midCol = (fromCol + toCol) / 2;
-            if (board[midRow][midCol] == GOAT)
-                return true;
+        if (!onBoard(toRow, toCol) || board[toRow][toCol] != EMPTY) return false;
+        if (linked(fromRow, fromCol, toRow, toCol)) return true;
+        // A capture is a straight jump along a line over an adjacent goat.
+        int dr = toRow - fromRow, dc = toCol - fromCol;
+        if (board[fromRow][fromCol] == TIGER && (abs(dr) == 0 || abs(dr) == 2) &&
+            (abs(dc) == 0 || abs(dc) == 2) && (dr || dc)) {
+            int midRow = fromRow + dr / 2, midCol = fromCol + dc / 2;
+            return linked(fromRow, fromCol, midRow, midCol) &&
+                   linked(midRow, midCol, toRow, toCol) && board[midRow][midCol] == GOAT;
         }
         return false;
     }
@@ -76,6 +89,18 @@ public:
         return false;
     }
 
+    // Reads whole numbers; skips a line that is not numbers. Returns false at end of input.
+    template <typename... T>
+    static bool readInts(T&... out) {
+        while (true) {
+            if ((cin >> ... >> out)) return true;
+            if (cin.eof()) return false;
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Please enter numbers only: ";
+        }
+    }
+
     void play() {
         while (true) {
             printBoard();
@@ -89,7 +114,8 @@ public:
             }
             if (phase == PLACEMENT_PHASE && goatsPlaced < 20 && currentPlayer == GOAT_PLAYER) {
                 cout << "Goat Placement Phase. Enter row and col to place goat: ";
-                int r, c; cin >> r >> c;
+                int r, c;
+                if (!readInts(r, c)) return;
                 if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE || board[r][c] != EMPTY) {
                     cout << "Invalid placement. Try again.\n";
                     continue;
@@ -102,7 +128,8 @@ public:
                 if (currentPlayer == TIGER_PLAYER) cout << "Tiger's turn. ";
                 else cout << "Goat's turn. ";
                 cout << "Enter from_row from_col to_row to_col: ";
-                int fr, fc, tr, tc; cin >> fr >> fc >> tr >> tc;
+                int fr, fc, tr, tc;
+                if (!readInts(fr, fc, tr, tc)) return;
                 if (fr < 0 || fr >= BOARD_SIZE || fc < 0 || fc >= BOARD_SIZE ||
                     tr < 0 || tr >= BOARD_SIZE || tc < 0 || tc >= BOARD_SIZE) {
                     cout << "Invalid coordinates. Try again.\n";
@@ -125,7 +152,7 @@ public:
                     continue;
                 }
                 // Execute move
-                if (board[fr][fc] == TIGER && abs(tr - fr) == 2 && abs(tc - fc) <= 2) {
+                if (board[fr][fc] == TIGER && (abs(tr - fr) == 2 || abs(tc - fc) == 2)) {
                     int mr = (fr + tr) / 2, mc = (fc + tc) / 2;
                     if (board[mr][mc] == GOAT) {
                         board[mr][mc] = EMPTY;
